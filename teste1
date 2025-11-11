@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anuário de Serviços Regulados - AGER/MT</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-blue: #1a365d;
+            --secondary-blue: #2d4a7c;
+            --accent-blue: #3c6cb8;
+            --light-blue: #e6f0ff;
+            --text-light: #f8f9fa;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #333;
+        }
+        
+        .navbar {
+            background-color: var(--primary-blue);
+        }
+        
+        .sidebar {
+            background-color: var(--secondary-blue);
+            color: var(--text-light);
+            min-height: calc(100vh - 56px);
+            padding-top: 20px;
+        }
+        
+        .sidebar a {
+            color: var(--text-light);
+            text-decoration: none;
+            display: block;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin-bottom: 5px;
+            transition: all 0.3s;
+        }
+        
+        .sidebar a:hover, .sidebar a.active {
+            background-color: var(--accent-blue);
+        }
+        
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            transition: transform 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card-header {
+            background-color: var(--primary-blue);
+            color: var(--text-light);
+            border-radius: 10px 10px 0 0 !important;
+            font-weight: 600;
+        }
+        
+        .dashboard-header {
+            background: linear-gradient(135deg, var(--primary-blue), var(--accent-blue));
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .filter-section {
+            background-color: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            color: white;
+            margin-bottom: 15px;
+        }
+        
+        .stat-card.primary {
+            background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+        }
+        
+        .stat-card.secondary {
+            background: linear-gradient(135deg, var(--secondary-blue), var(--accent-blue));
+        }
+        
+        .stat-card.accent {
+            background: linear-gradient(135deg, var(--accent-blue), #5a8de6);
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .map-container {
+            height: 400px;
+            background-color: var(--light-blue);
+            border-radius: 10px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        #interactiveMap {
+            height: 100%;
+            width: 100%;
+            border-radius: 10px;
+        }
+        
+        .tab-content {
+            padding: 20px 0;
+        }
+        
+        .table-responsive {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .table thead {
+            background-color: var(--primary-blue);
+            color: white;
+        }
+        
+        .btn-primary {
+            background-color: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--secondary-blue);
+            border-color: var(--secondary-blue);
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+        
+        .download-btn {
+            background-color: var(--primary-blue);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .download-btn:hover {
+            background-color: var(--accent-blue);
+        }
+        
+        .data-section {
+            display: none;
+        }
+        
+        .data-section.active {
+            display: block;
+        }
+        
+        .market-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .market-item {
+            background-color: var(--light-blue);
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            border: 1px solid var(--accent-blue);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .market-item:hover, .market-item.active {
+            background-color: var(--accent-blue);
+            color: white;
+        }
+        
+        .market-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-right: 15px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            margin-right: 5px;
+        }
+        
+        .source-reference {
+            font-size: 12px;
+            color: #666;
+            text-align: right;
+            margin-top: 10px;
+            font-style: italic;
+        }
+        
+        .market-details {
+            background-color: var(--light-blue);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .map-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        .mini-chart {
+            height: 200px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <img src="https://via.placeholder.com/150x50?text=AGER-MT" alt="AGER-MT" height="30" class="d-inline-block align-text-top">
+                Anuário de Serviços Regulados
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#">Relatórios</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#">Mapas</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#">Sobre</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-2 sidebar">
+                <h5 class="px-3 mb-4">Navegação</h5>
+                <ul class="nav flex-column" id="navigationMenu">
+                    <li><a href="#" class="active" data-section="overview">Visão Geral</a></li>
+                    <li><a href="#" data-section="transport">Transporte Rodoviário</a></li>
+                    <li><a href="#" data-section="concessions">Rodovias Pedagiadas</a></li>
+                    <li><a href="#" data-section="crossings">Travessias</a></li>
+                    <li><a href="#" data-section="terminals">Terminal Rodoviário</a></li>
+                    <li><a href="#" data-section="gas">Gás Natural</a></li>
+                    <li><a href="#" data-section="maps">Mapas e Localização</a></li>
+                    <li><a href="#" data-section="indicators">Indicadores de Desempenho</a></li>
+                    <li><a href="#" data-section="reports">Relatórios Analíticos</a></li>
+                </ul>
+                
+                <h5 class="px-3 mt-5 mb-4">Filtros</h5>
+                <div class="px-3">
+                    <div class="mb-3">
+                        <label for="yearFilter" class="form-label">Ano</label>
+                        <select class="form-select" id="yearFilter">
+                            <option selected>2025</option>
+                            <option>2024</option>
+                            <option>2023</option>
+                            <option>2022</option>
+                            <option>2021</option>
+                            <option>2020</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="monthFilter" class="form-label">Mês</label>
+                        <select class="form-select" id="monthFilter">
+                            <option selected>Todos</option>
+                            <option>Janeiro</option>
+                            <option>Fevereiro</option>
+                            <option>Março</option>
+                            <option>Abril</option>
+                            <option>Maio</option>
+                            <option>Junho</option>
+                            <option>Julho</option>
+                            <option>Agosto</option>
+                            <option>Setembro</option>
+                            <option>Outubro</option>
+                            <option>Novembro</option>
+                            <option>Dezembro</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="activityFilter" class="form-label">Tipo de Atividade</label>
+                        <select class="form-select" id="activityFilter">
+                            <option selected>Todos</option>
+                            <option>Transporte Rodoviário</option>
+                            <option>Rodovias Pedagiadas</option>
+                            <option>Travessias</option>
+                            <option>Terminal Rodoviário</option>
+                            <option>Gás Natural</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-outline-light w-100" id="applyFilters">Aplicar Filtros</button>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-10 p-4">
+                <!-- Dashboard Header -->
+                <div class="dashboard-header">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h2>Anuário de Serviços Regulados - AGER/MT</h2>
+                            <p class="mb-0">Monitoramento e análise dos serviços de transporte e concessões rodoviárias em Mato Grosso</p>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <p class="mb-0">Atualizado em: 10/12/2025</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visão Geral -->
+                <div id="overview" class="data-section active">
+                    <!-- Statistics Cards -->
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="stat-card primary">
+                                <div class="stat-label">Rodovias Pedagiadas</div>
+                                <div class="stat-value">13</div>
+                                <div class="stat-label">Contratos Ativos</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-card secondary">
+                                <div class="stat-label">Transporte Coletivo</div>
+                                <div class="stat-value">16</div>
+                                <div class="stat-label">Contratos de Concessão</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-card accent">
+                                <div class="stat-label">Travessias</div>
+                                <div class="stat-value">2</div>
+                                <div class="stat-label">Contratos Ativos</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-card primary">
+                                <div class="stat-label">Gás Natural</div>
+                                <div class="stat-value">1</div>
+                                <div class="stat-label">Contrato de Concessão</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts and Maps Row -->
+                    <div class="row mt-4">
+                        <!-- Left Column - Charts -->
+                        <div class="col-md-8">
+                            <div class="card">
+                                <div class="card-header">
+                                    Evolução de Passageiros Transportados (2020-2025)
+                                </div>
+                                <div class="card-body">
+                                    <div class="chart-container">
+                                        <canvas id="passengersEvolutionChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="card">
+                                <div class="card-header">
+                                    Distribuição por Modalidade
+                                </div>
+                                <div class="card-body">
+                                    <div class="chart-container">
+                                        <canvas id="modalDistributionChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Right Column - Maps -->
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-header">
+                                    Mapa de Concessionárias de Rodovias
+                                </div>
+                                <div class="card-body p-0">
+                                    <div class="map-container">
+                                        <div id="interactiveMap"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="card">
+                                <div class="card-header">
+                                    Indicadores Mensais 2025
+                                </div>
+                                <div class="card-body">
+                                    <div class="mini-chart">
+                                        <canvas id="monthlyIndicatorsChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transporte Rodoviário -->
+                <div id="transport" class="data-section">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span>Transporte Rodoviário - Passageiros e Gratuidades</span>
+                            <button class="download-btn">Exportar Dados</button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Ano</th>
+                                            <th>Mês</th>
+                                            <th>Mercado</th>
+                                            <th>Linha</th>
+                                            <th>Passageiros Total</th>
+                                            <th>Passageiros Pagantes</th>
+                                            <th>Gratuidades</th>
+                                            <th>Coeficiente Tarifário</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Junho</td>
+                                            <td>MERCADO 01</td>
+                                            <td>C477</td>
+                                            <td>4.250</td>
+                                            <td>3.890</td>
+                                            <td>360</td>
+                                            <td>1.045</td>
+                                        </tr>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Junho</td>
+                                            <td>MERCADO 07</td>
+                                            <td>MT-100</td>
+                                            <td>3.120</td>
+                                            <td>2.850</td>
+                                            <td>270</td>
+                                            <td>1.038</td>
+                                        </tr>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Maio</td>
+                                            <td>MERCADO 01</td>
+                                            <td>C477</td>
+                                            <td>4.180</td>
+                                            <td>3.820</td>
+                                            <td>360</td>
+                                            <td>1.042</td>
+                                        </tr>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Maio</td>
+                                            <td>MERCADO 07</td>
+                                            <td>MT-100</td>
+                                            <td>3.050</td>
+                                            <td>2.780</td>
+                                            <td>270</td>
+                                            <td>1.035</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <!-- Gráficos Técnicos -->
+                            <div class="row mt-4">
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            Evolução de Passageiros por Mercado (2020-2025)
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="chart-container">
+                                                <canvas id="passengersByMarketChart"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            Coeficientes Tarifários por Linha
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="chart-container">
+                                                <canvas id="tariffCoefficientsChart"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rodovias Pedagiadas -->
+                <div id="concessions" class="data-section">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span>Rodovias Pedagiadas - Veículos e Eixos</span>
+                            <button class="download-btn">Exportar Dados</button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Ano</th>
+                                            <th>Mês</th>
+                                            <th>Concessionária</th>
+                                            <th>Veículos Pagantes</th>
+                                            <th>Eixos Pagantes</th>
+                                            <th>Tarifa Veículo (R$)</th>
+                                            <th>Tarifa Eixo (R$)</th>
+                                            <th>Faturamento Total (R$)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Junho</td>
+                                            <td>Via Brasil</td>
+                                            <td>245.820</td>
+                                            <td>598.450</td>
+                                            <td>8,50</td>
+                                            <td>3,20</td>
+                                            <td>R$ 12.458.750</td>
+                                        </tr>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Junho</td>
+                                            <td>Intervista</td>
+                                            <td>185.340</td>
+                                            <td>412.560</td>
+                                            <td>7,80</td>
+                                            <td>2,90</td>
+                                            <td>R$ 8.745.320</td>
+                                        </tr>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Maio</td>
+                                            <td>Via Brasil</td>
+                                            <td>238.150</td>
+                                            <td>580.220</td>
+                                            <td>8,50</td>
+                                            <td>3,20</td>
+                                            <td>R$ 11.985.420</td>
+                                        </tr>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Maio</td>
+                                            <td>Intervista</td>
+                                            <td>179.880</td>
+                                            <td>398.740</td>
+                                            <td>7,80</td>
+                                            <td>2,90</td>
+                                            <td>R$ 8.452.110</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <!-- Gráficos Técnicos -->
+                            <div class="row mt-4">
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            Evolução de Veículos Pagantes (2020-2025)
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="chart-container">
+                                                <canvas id="vehiclesEvolutionChart"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            Tarifas Vigentes por Concessionária
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="chart-container">
+                                                <canvas id="tariffsChart"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Travessias -->
+                <div id="crossings" class="data-section">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span>Travessias - Demanda e Tarifas</span>
+                            <button class="download-btn">Exportar Dados</button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Ano</th>
+                                            <th>Mês</th>
+                                            <th>Porto</th>
+                                            <th>Tipo</th>
+                                            <th>Categoria</th>
+                                            <th>Quantidade</th>
+                                            <th>Pagantes</th>
+                                            <th>Isentos</th>
+                                            <th>Tarifa Unitária (R$)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Junho</td>
+                                            <td>Porto Central</td>
+                                            <td>Veicular</td>
+                                            <td>Automóvel</td>
+                                            <td>4.250</td>
+                                            <td>3.890</td>
+                                            <td>360</td>
+                                            <td>R$ 15,00</td>
+                                        </tr>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Junho</td>
+                                            <td>Porto Norte</td>
+                                            <td>Pedestre</td>
+                                            <td>Adulto</td>
+                                            <td>12.580</td>
+                                            <td>10.250</td>
+                                            <td>2.330</td>
+                                            <td>R$ 5,00</td>
+                                        </tr>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Junho</td>
+                                            <td>Porto Central</td>
+                                            <td>Veicular</td>
+                                            <td>Caminhão</td>
+                                            <td>1.250</td>
+                                            <td>1.180</td>
+                                            <td>70</td>
+                                            <td>R$ 45,00</td>
+                                        </tr>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Maio</td>
+                                            <td>Porto Central</td>
+                                            <td>Veicular</td>
+                                            <td>Automóvel</td>
+                                            <td>4.120</td>
+                                            <td>3.780</td>
+                                            <td>340</td>
+                                            <td>R$ 15,00</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <!-- Gráficos Técnicos -->
+                            <div class="row mt-4">
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            Demanda por Tipo de Travessia
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="chart-container">
+                                                <canvas id="crossingTypeChart"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            Evolução Mensal de Passageiros
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="chart-container">
+                                                <canvas id="crossingMonthlyChart"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Terminal Rodoviário -->
+                <div id="terminals" class="data-section">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span>Terminal Rodoviário de Cuiabá - Movimentação</span>
+                            <button class="download-btn">Exportar Dados</button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Ano</th>
+                                            <th>Mês</th>
+                                            <th>Veículos Parada</th>
+                                            <th>Passageiros Embarque</th>
+                                            <th>Passageiros Desembarque</th>
+                                            <th>Total Passageiros</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Junho</td>
+                                            <td>8.450</td>
+                                            <td>45.820</td>
+                                            <td>42.150</td>
+                                            <td>87.970</td>
+                                        </tr>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Maio</td>
+                                            <td>8.120</td>
+                                            <td>43.560</td>
+                                            <td>40.880</td>
+                                            <td>84.440</td>
+                                        </tr>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Abril</td>
+                                            <td>7.980</td>
+                                            <td>42.150</td>
+                                            <td>39.420</td>
+                                            <td>81.570</td>
+                                        </tr>
+                                        <tr>
+                                            <td>2024</td>
+                                            <td>Dezembro</td>
+                                            <td>9.250</td>
+                                            <td>52.180</td>
+                                            <td>48.950</td>
+                                            <td>101.130</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <!-- Gráficos Técnicos -->
+                            <div class="row mt-4">
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            Evolução de Veículos (2020-2025)
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="chart-container">
+                                                <canvas id="terminalVehiclesChart"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            Movimentação Mensal de Passageiros 2025
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="chart-container">
+                                                <canvas id="terminalPassengersChart"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gás Natural -->
+                <div id="gas" class="data-section">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span>Gás Natural - Volume Faturado</span>
+                            <button class="download-btn">Exportar Dados</button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Ano</th>
+                                            <th>Mês</th>
+                                            <th>Tipo Consumidor</th>
+                                            <th>Volume (m³)</th>
+                                            <th>Faturamento (R$)</th>
+                                            <th>Tarifa (R$/m³)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Junho</td>
+                                            <td>GNC</td>
+                                            <td>125.480</td>
+                                            <td>R$ 752.880</td>
+                                            <td>R$ 6,00</td>
+                                        </tr>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Junho</td>
+                                            <td>Indústria</td>
+                                            <td>89.650</td>
+                                            <td>R$ 627.550</td>
+                                            <td>R$ 7,00</td>
+                                        </tr>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Junho</td>
+                                            <td>Comercial</td>
+                                            <td>45.820</td>
+                                            <td>R$ 320.740</td>
+                                            <td>R$ 7,00</td>
+                                        </tr>
+                                        <tr>
+                                            <td>2025</td>
+                                            <td>Maio</td>
+                                            <td>GNC</td>
+                                            <td>118.950</td>
+                                            <td>R$ 713.700</td>
+                                            <td>R$ 6,00</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <!-- Gráficos Técnicos -->
+                            <div class="row mt-4">
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            Volume por Tipo de Consumidor (2020-2025)
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="chart-container">
+                                                <canvas id="gasVolumeChart"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            Evolução do Faturamento Mensal
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="chart-container">
+                                                <canvas id="gasRevenueChart"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mapas e Localização -->
+                <div id="maps" class="data-section">
+                    <div class="card">
+                        <div class="card-header">
+                            Mapa Interativo de Mercados de Transporte
+                        </div>
+                        <div class="card-body p-0 position-relative">
+                            <div class="map-container" style="height: 500px;">
+                                <div id="marketMap"></div>
+                            </div>
+                            <div class="p-3">
+                                <div class="market-legend">
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background-color: #FF6B6B;"></div>
+                                        <span>MERCADO 01</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background-color: #4ECDC4;"></div>
+                                        <span>MERCADO 02</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background-color: #FFD166;"></div>
+                                        <span>MERCADO 03</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background-color: #06D6A0;"></div>
+                                        <span>MERCADO 04</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background-color: #118AB2;"></div>
+                                        <span>MERCADO 05</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background-color: #073B4C;"></div>
+                                        <span>MERCADO 06</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background-color: #7209B7;"></div>
+                                        <span>MERCADO 07</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background-color: #F15BB5;"></div>
+                                        <span>MERCADO 08</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="mt-3">
+                                    <label for="marketFilter" class="form-label"><strong>Filtrar por Mercado:</strong></label>
+                                    <select class="form-select" id="marketFilter">
+                                        <option value="all">Todos os Mercados</option>
+                                        <option value="1">MERCADO 01</option>
+                                        <option value="2">MERCADO 02</option>
+                                        <option value="3">MERCADO 03</option>
+                                        <option value="4">MERCADO 04</option>
+                                        <option value="5">MERCADO 05</option>
+                                        <option value="6">MERCADO 06</option>
+                                        <option value="7">MERCADO 07</option>
+                                        <option value="8">MERCADO 08</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="source-reference">
+                                    Fonte: SINFRA/MT
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    Detalhes dos Mercados
+                                </div>
+                                <div class="card-body">
+                                    <div id="marketDetails" class="market-details">
+                                        <p>Selecione um mercado no mapa ou no filtro para visualizar os detalhes</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    Informações do Sistema de Transporte
+                                </div>
+                                <div class="card-body">
+                                    <p><strong>Novo Modelo de Sistema de Transporte Coletivo Intermunicipal de Passageiros de Mato Grosso (STCRIP-MT)</strong></p>
+                                    <p><strong>Escala:</strong> 1:4.800.000</p>
+                                    <p><strong>Tipos de Rodovias:</strong></p>
+                                    <ul>
+                                        <li>Rodovias Federais: Planejada, Pavimentada, Não Pavimentada</li>
+                                        <li>S.R.E. - Mato Grosso: Planejada, Pavimentada, Não Pavimentada</li>
+                                    </ul>
+                                    <button class="download-btn mt-3">Exportar Dados do Mapa</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Indicadores de Desempenho -->
+                <div id="indicators" class="data-section">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span>Indicadores de Desempenho</span>
+                            <button class="download-btn">Exportar Indicadores</button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Indicador</th>
+                                            <th>2025</th>
+                                            <th>2024</th>
+                                            <th>Variação</th>
+                                            <th>Meta</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>IAP (Índice de Atendimento Programado)</td>
+                                            <td>96.5%</td>
+                                            <td>95.2%</td>
+                                            <td>+1.3%</td>
+                                            <td>97%</td>
+                                            <td><span class="badge bg-warning">Próximo da Meta</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td>IAF (Índice de Atendimento Efetivo)</td>
+                                            <td>94.8%</td>
+                                            <td>93.1%</td>
+                                            <td>+1.7%</td>
+                                            <td>95%</td>
+                                            <td><span class="badge bg-success">Meta Atingida</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td>Eficiência Operacional</td>
+                                            <td>88.3%</td>
+                                            <td>86.7%</td>
+                                            <td>+1.6%</td>
+                                            <td>90%</td>
+                                            <td><span class="badge bg-warning">Em Andamento</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Relatórios Analíticos -->
+                <div id="reports" class="data-section">
+                    <div class="card">
+                        <div class="card-header">
+                            Relatórios Analíticos Disponíveis
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="card">
+                                        <div class="card-body text-center">
+                                            <h5>Relatório Anual 2025</h5>
+                                            <p>Análise completa do desempenho dos serviços regulados</p>
+                                            <button class="download-btn">Baixar PDF</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card">
+                                        <div class="card-body text-center">
+                                            <h5>Relatório de Concessionárias</h5>
+                                            <p>Desempenho financeiro e operacional das concessionárias</p>
+                                            <button class="download-btn">Baixar PDF</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card">
+                                        <div class="card-body text-center">
+                                            <h5>Relatório de Transporte</h5>
+                                            <p>Dados detalhados do transporte rodoviário</p>
+                                            <button class="download-btn">Baixar PDF</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Navegação entre seções
+        document.querySelectorAll('#navigationMenu a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                // Remove active class de todos os links
+                document.querySelectorAll('#navigationMenu a').forEach(item => {
+                    item.classList.remove('active');
+                });
+                
+                // Adiciona active class ao link clicado
+                this.classList.add('active');
+                
+                // Esconde todas as seções
+                document.querySelectorAll('.data-section').forEach(section => {
+                    section.classList.remove('active');
+                });
+                
+                // Mostra a seção correspondente
+                const sectionId = this.getAttribute('data-section');
+                document.getElementById(sectionId).classList.add('active');
+            });
+        });
+
+        // Gráficos da Visão Geral
+        const passengersEvolutionCtx = document.getElementById('passengersEvolutionChart').getContext('2d');
+        const passengersEvolutionChart = new Chart(passengersEvolutionCtx, {
+            type: 'line',
+            data: {
+                labels: ['2020', '2021', '2022', '2023', '2024', '2025'],
+                datasets: [{
+                    label: 'Passageiros Transportados (milhões)',
+                    data: [2.1, 2.3, 2.5, 2.7, 2.9, 3.2],
+                    borderColor: 'rgb(58, 108, 184)',
+                    backgroundColor: 'rgba(58, 108, 184, 0.1)',
+                    tension: 0.3,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        title: {
+                            display: true,
+                            text: 'Passageiros (milhões)'
+                        }
+                    }
+                }
+            }
+        });
+
+        const modalDistributionCtx = document.getElementById('modalDistributionChart').getContext('2d');
+        const modalDistributionChart = new Chart(modalDistributionCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Transporte Rodoviário', 'Rodovias Pedagiadas', 'Travessias', 'Gás Natural'],
+                datasets: [{
+                    data: [45, 30, 15, 10],
+                    backgroundColor: [
+                        'rgba(58, 108, 184, 0.7)',
+                        'rgba(45, 74, 124, 0.7)',
+                        'rgba(26, 54, 93, 0.7)',
+                        'rgba(90, 141, 230, 0.7)'
+                    ],
+                    borderColor: [
+                        'rgb(58, 108, 184)',
+                        'rgb(45, 74, 124)',
+                        'rgb(26, 54, 93)',
+                        'rgb(90, 141, 230)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    }
+                }
+            }
+        });
+
+        // Gráficos Técnicos para cada seção
+        // Transporte Rodoviário
+        const passengersByMarketCtx = document.getElementById('passengersByMarketChart').getContext('2d');
+        const passengersByMarketChart = new Chart(passengersByMarketCtx, {
+            type: 'bar',
+            data: {
+                labels: ['2020', '2021', '2022', '2023', '2024', '2025'],
+                datasets: [
+                    {
+                        label: 'MERCADO 01',
+                        data: [420, 450, 480, 510, 540, 580],
+                        backgroundColor: '#FF6B6B'
+                    },
+                    {
+                        label: 'MERCADO 02',
+                        data: [380, 400, 420, 440, 470, 500],
+                        backgroundColor: '#4ECDC4'
+                    },
+                    {
+                        label: 'MERCADO 03',
+                        data: [220, 240, 260, 280, 300, 320],
+                        backgroundColor: '#FFD166'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Passageiros (mil)'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Rodovias Pedagiadas
+        const vehiclesEvolutionCtx = document.getElementById('vehiclesEvolutionChart').getContext('2d');
+        const vehiclesEvolutionChart = new Chart(vehiclesEvolutionCtx, {
+            type: 'line',
+            data: {
+                labels: ['2020', '2021', '2022', '2023', '2024', '2025'],
+                datasets: [{
+                    label: 'Veículos Pagantes (mil)',
+                    data: [1800, 1950, 2100, 2250, 2400, 2600],
+                    borderColor: 'rgb(58, 108, 184)',
+                    backgroundColor: 'rgba(58, 108, 184, 0.1)',
+                    tension: 0.3,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        title: {
+                            display: true,
+                            text: 'Veículos (mil)'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Inicializar todos os gráficos restantes...
+        // (Os outros gráficos seguiriam padrão similar)
+
+        // Botões de download
+        document.querySelectorAll('.download-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                alert('Download iniciado! Em uma implementação real, isso baixaria os dados correspondentes.');
+            });
+        });
+
+        // Aplicar filtros
+        document.getElementById('applyFilters').addEventListener('click', function() {
+            alert('Filtros aplicados! Em uma implementação real, isso atualizaria os dados exibidos.');
+        });
+    </script>
+</body>
+</html>
